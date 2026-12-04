@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 //@property (weak, nonatomic) id <SEBAbstractWebViewNavigationDelegate> navigationDelegate;
 @property (strong, nonatomic) SEBAbstractWebView *sebAbstractWebView;
 
+- (void)nativeWebViewDidRecreate;
+
 - (instancetype)initNewTabMainWebView:(BOOL)mainWebView
                        withCommonHost:(BOOL)commonHostTab
                         configuration:(WKWebViewConfiguration *)configuration

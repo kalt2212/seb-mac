@@ -1070,6 +1070,11 @@
 
 #pragma mark SEBAbstractWebViewNavigationDelegate Methods
 
+- (void)nativeWebViewDidRecreate
+{
+    [self.visibleWebViewController nativeWebViewDidRecreate];
+}
+
 - (WKWebViewConfiguration *) wkWebViewConfiguration
 {
     return self.browserController.wkWebViewConfiguration;

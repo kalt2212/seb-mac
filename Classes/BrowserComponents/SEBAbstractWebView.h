@@ -47,7 +47,7 @@ NS_ASSUME_NONNULL_BEGIN
 @optional
 - (id) nativeWebView;
 - (void) closeWKWebView;
-- (void) recreateWebViewWithURL:(nullable NSURL *)url;
+- (void) recreateWebViewWithURL:(nullable NSURL *)url NS_SWIFT_NAME(recreateWebView(with:));
 - (nullable NSURL*) url;
 - (nullable NSString*) pageTitle;
 - (BOOL) canGoBack;

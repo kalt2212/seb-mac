@@ -348,6 +348,16 @@
 
 #pragma mark - SEBAbstractWebViewNavigationDelegate Methods
 
+// Sent by SEBAbstractModernWebView after the native WKWebView was replaced
+// (web content process terminated). Lets the platform view controller swap in
+// the new native view.
+- (void)nativeWebViewDidRecreate
+{
+    if ([self.navigationDelegate respondsToSelector:@selector(nativeWebViewDidRecreate)]) {
+        [self.navigationDelegate nativeWebViewDidRecreate];
+    }
+}
+
 - (WKWebViewConfiguration *) wkWebViewConfiguration
 {
     return self.navigationDelegate.wkWebViewConfiguration;

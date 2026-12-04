@@ -101,8 +101,7 @@ public class SEBiOSWKWebViewController: UIViewController, WKUIDelegate, WKNaviga
     // Tears down the terminated WKWebView and creates a fresh one from the cached
     // configuration. The wrapper (SEBWebViewController) re-attaches the new view.
     // Does not call removeFromParent, unlike closeWKWebView.
-    @objc(recreateWebViewWithURL:)
-    public func recreateWebViewWithURL(_ url: URL?) {
+    public func recreateWebView(with url: URL?) {
         _sebWebView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.title))
         _sebWebView?.stopLoading()
         _sebWebView?.navigationDelegate = nil

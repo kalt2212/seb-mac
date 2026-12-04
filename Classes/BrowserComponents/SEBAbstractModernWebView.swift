@@ -843,8 +843,8 @@ import CocoaLumberjackSwift
         webContentProcessTerminationCount += 1
         DDLogWarn("webViewWebContentProcessDidTerminate (termination #\(webContentProcessTerminationCount))")
         if webContentProcessTerminationCount <= maxWebContentProcessTerminationReloads {
-            DDLogWarn("Reloading web page after web content process terminated (attempt \(webContentProcessTerminationCount) of \(maxWebContentProcessTerminationReloads))")
-            reload()
+            DDLogWarn("Recreating web view after web content process terminated (attempt \(webContentProcessTerminationCount) of \(maxWebContentProcessTerminationReloads))")
+            recreateWebViewAfterProcessTermination(webView)
         } else {
             // Stop reloading to avoid an endless white-screen reload loop and
             // surface the failure through the standard load-error alert.
@@ -854,6 +854,28 @@ import CocoaLumberjackSwift
                 NSLocalizedDescriptionKey: errorMessage
             ])
             navigationDelegate?.sebWebViewDidFailLoadWithError?(error)
+        }
+    }
+
+    // A plain reload() reuses the WKWebView whose web content process died. That
+    // view can stay in a broken state and never render again (endless white
+    // page). Instead, discard it and let the platform browser controller create a
+    // new WKWebView from the same configuration, then load the last URL in it.
+    // Falls back to reload() if the browser controller cannot recreate its view.
+    private func recreateWebViewAfterProcessTermination(_ terminatedWebView: WKWebView) {
+        let urlToRestore = terminatedWebView.url ?? (navigationDelegate?.currentURL ?? nil)
+        guard browserControllerDelegate?.responds(to: #selector(SEBAbstractBrowserControllerDelegate.recreateWebView(with:))) == true else {
+            DDLogWarn("Browser controller cannot recreate its web view, reloading instead")
+            reload()
+            return
+        }
+        // Don't tear down the WKWebView from inside its own delegate callback.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.previousZoomLevel = 1
+            self.currentFrame = nil
+            self.browserControllerDelegate?.recreateWebView?(with: urlToRestore)
+            self.navigationDelegate?.nativeWebViewDidRecreate?()
         }
     }
 

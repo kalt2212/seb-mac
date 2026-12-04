@@ -103,37 +103,46 @@ public class SEBOSXWKWebViewController: NSViewController, WKUIDelegate, WKNaviga
         view = sebWebView!
     }
 
-    // Replaces the terminated WKWebView in the same host view (the window's
-    // contentView, which owns the pinning constraints). Constraints that referenced
-    // the old view are deactivated before removal so no zombie constraints remain.
-    // Does not call closeWKWebView, so the controller is not detached from the window.
-    @objc(recreateWebViewWithURL:)
-    public func recreateWebViewWithURL(_ url: URL?) {
-        let oldWebView = _sebWebView
-        let host = oldWebView?.superview ?? view.superview
-        oldWebView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.title))
-        oldWebView?.stopLoading()
-        oldWebView?.navigationDelegate = nil
-        oldWebView?.uiDelegate = nil
-        if let host = host, let old = oldWebView {
-            let stale = host.constraints.filter {
-                ($0.firstItem as? NSView) === old || ($0.secondItem as? NSView) === old
-            }
-            NSLayoutConstraint.deactivate(stale)
-        }
-        oldWebView?.removeFromSuperview()
+    // Replaces the terminated WKWebView with a new one created from the same
+    // configuration, at the same place in the view hierarchy (normally inside
+    // wrapperView, which the browser window pins to its contentView). Unlike
+    // closeWKWebView, the controller stays attached to its window.
+    public func recreateWebView(with url: URL?) {
+        guard let oldWebView = _sebWebView else { return }
+        let host = oldWebView.superview
+        let oldFrame = oldWebView.frame
+        let oldUsedConstraints = !oldWebView.translatesAutoresizingMaskIntoConstraints
+        let wasFirstResponder = oldWebView.window?.firstResponder === oldWebView
+
+        oldWebView.removeObserver(self, forKeyPath: #keyPath(WKWebView.title))
+        oldWebView.stopLoading()
+        oldWebView.navigationDelegate = nil
+        oldWebView.uiDelegate = nil
+        oldWebView.sebOSXWebViewController = nil
+        oldWebView.removeFromSuperview() // also removes constraints referencing it
         _sebWebView = nil
+
+        // The getter creates the new web view and adds it to wrapperView
         guard let newWebView = sebWebView else { return }
-        view = newWebView
-        if let host = host {
-            newWebView.translatesAutoresizingMaskIntoConstraints = false
+        if let host = host, host !== wrapperView {
             host.addSubview(newWebView)
-            NSLayoutConstraint.activate([
-                newWebView.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-                newWebView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-                newWebView.topAnchor.constraint(equalTo: host.topAnchor),
-                newWebView.bottomAnchor.constraint(equalTo: host.bottomAnchor)
-            ])
+            if oldUsedConstraints {
+                newWebView.translatesAutoresizingMaskIntoConstraints = false
+                NSLayoutConstraint.activate([
+                    newWebView.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                    newWebView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                    newWebView.topAnchor.constraint(equalTo: host.topAnchor),
+                    newWebView.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+                ])
+            } else {
+                newWebView.frame = oldFrame
+            }
+        } else {
+            newWebView.frame = wrapperView.bounds
+        }
+        view = newWebView
+        if wasFirstResponder {
+            newWebView.window?.makeFirstResponder(newWebView)
         }
         if let url = url {
             newWebView.load(URLRequest(url: url))
