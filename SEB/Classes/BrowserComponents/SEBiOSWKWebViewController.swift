@@ -97,6 +97,22 @@ public class SEBiOSWKWebViewController: UIViewController, WKUIDelegate, WKNaviga
     
     public override func loadView() {
     }
+
+    // Tears down the terminated WKWebView and creates a fresh one from the cached
+    // configuration. The wrapper (SEBWebViewController) re-attaches the new view.
+    // Does not call removeFromParent, unlike closeWKWebView.
+    @objc(recreateWebViewWithURL:)
+    public func recreateWebViewWithURL(_ url: URL?) {
+        _sebWebView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.title))
+        _sebWebView?.stopLoading()
+        _sebWebView?.navigationDelegate = nil
+        _sebWebView?.uiDelegate = nil
+        _sebWebView?.removeFromSuperview()
+        _sebWebView = nil
+        if let url = url {
+            sebWebView?.load(URLRequest(url: url))
+        }
+    }
     
     public override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
         if keyPath == "title" {
