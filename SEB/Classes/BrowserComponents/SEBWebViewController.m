@@ -72,6 +72,20 @@
 }
 
 
+// Called after the browser controller has replaced the terminated WKWebView.
+// Swaps the wrapper's view and re-attaches it to the parent. Does not call
+// closeWKWebView, which would detach this controller from its parent.
+- (void)nativeWebViewDidRecreate
+{
+    UIViewController *parent = self.parentViewController;
+    self.view = _sebWebView.nativeWebView;
+    if (parent) {
+        [parent.view addSubview:self.view];
+        [self.view setFrame:parent.view.bounds];
+    }
+}
+
+
 - (void)didMoveToParentViewController:(UIViewController *)parent
 {
     if (parent) {
