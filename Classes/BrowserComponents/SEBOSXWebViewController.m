@@ -60,6 +60,13 @@
     self.view = _sebAbstractWebView.nativeWebView;
 }
 
+// Called by SEBAbstractWebView after the Swift controller has installed the
+// replacement WKWebView in the host. Only the wrapper's view reference changes.
+- (void)nativeWebViewDidRecreate
+{
+    self.view = _sebAbstractWebView.nativeWebView;
+}
+
 - (void) viewDidLoad
 {
     [_sebAbstractWebView viewDidLoad];
