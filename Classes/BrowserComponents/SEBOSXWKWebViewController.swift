@@ -102,6 +102,43 @@ public class SEBOSXWKWebViewController: NSViewController, WKUIDelegate, WKNaviga
     public override func loadView() {
         view = sebWebView!
     }
+
+    // Replaces the terminated WKWebView in the same host view (the window's
+    // contentView, which owns the pinning constraints). Constraints that referenced
+    // the old view are deactivated before removal so no zombie constraints remain.
+    // Does not call closeWKWebView, so the controller is not detached from the window.
+    @objc(recreateWebViewWithURL:)
+    public func recreateWebViewWithURL(_ url: URL?) {
+        let oldWebView = _sebWebView
+        let host = oldWebView?.superview ?? view.superview
+        oldWebView?.removeObserver(self, forKeyPath: #keyPath(WKWebView.title))
+        oldWebView?.stopLoading()
+        oldWebView?.navigationDelegate = nil
+        oldWebView?.uiDelegate = nil
+        if let host = host, let old = oldWebView {
+            let stale = host.constraints.filter {
+                ($0.firstItem as? NSView) === old || ($0.secondItem as? NSView) === old
+            }
+            NSLayoutConstraint.deactivate(stale)
+        }
+        oldWebView?.removeFromSuperview()
+        _sebWebView = nil
+        guard let newWebView = sebWebView else { return }
+        view = newWebView
+        if let host = host {
+            newWebView.translatesAutoresizingMaskIntoConstraints = false
+            host.addSubview(newWebView)
+            NSLayoutConstraint.activate([
+                newWebView.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                newWebView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                newWebView.topAnchor.constraint(equalTo: host.topAnchor),
+                newWebView.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+            ])
+        }
+        if let url = url {
+            newWebView.load(URLRequest(url: url))
+        }
+    }
     
     public override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
         if keyPath == "title" {
